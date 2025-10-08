@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Многоязычный новостной портал</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body { font-family:'Roboto',sans-serif; margin:0; padding:0; background:#f4f6f8; color:#333; }
+header { text-align:center; padding:20px; background:#1a73e8; color:white; }
+header h1 { margin:0; font-size:2.2em; }
+header p { margin:5px 0 0; font-weight:400; }
+.lang-buttons { margin:15px 0; }
+.lang-buttons button {
+  margin:0 5px; padding:8px 16px; border:none; border-radius:25px;
+  background:linear-gradient(135deg,#ff7e5f,#feb47b); color:white; font-weight:500; cursor:pointer; transition:0.3s;
+}
+.lang-buttons button:hover { transform:translateY(-2px); box-shadow:0 5px 12px rgba(0,0,0,0.2); }
+
+/* Слайдер топ-новостей */
+.slider-container { position:relative; overflow:hidden; margin:20px 0; }
+.slider { display:flex; gap:12px; transition: transform 0.5s ease; }
+.slide { min-width:300px; background:white; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08); transition:0.3s; flex-shrink:0; }
+.slide:hover{transform:translateY(-4px); box-shadow:0 8px 18px rgba(0,0,0,0.15);}
+.slide img { width:100%; border-radius:12px 12px 0 0; }
+.slide .content { padding:12px; }
+.slide .content a { font-weight:700; color:#1a73e8; text-decoration:none; }
+.slide .content a:hover { text-decoration:underline; }
+.slide .meta { font-size:12px; color:#777; margin-top:4px; }
+
+/* Категории и плитки */
+.category { margin:30px 0; }
+.category h2 { font-size:1.6em; margin-bottom:16px; background: linear-gradient(90deg,#ff7e5f,#feb47b); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.tiles { display:flex; flex-wrap:wrap; gap:16px; }
+.tile {
+  background:white; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.06);
+  flex:1 1 calc(50% - 16px); min-width:250px; transition:0.3s; display:flex; flex-direction:column;
+}
+.tile:hover { transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,0.12);}
+.tile img { width:100%; border-radius:12px 12px 0 0; }
+.tile .content { padding:12px; }
+.tile .content a { font-weight:500; color:#1a73e8; text-decoration:none; }
+.tile .content a:hover { text-decoration:underline; }
+.tile .meta { font-size:12px; color:#777; margin-top:6px; }
+
+/* Рекламные блоки */
+.adblock { margin:30px 0; padding:20px; text-align:center; background:#e0e0e0; border-radius:12px; font-weight:bold; }
+.adblock:hover { background:#d5d5d5; }
+
+/* Адаптивность */
+@media(max-width:768px){
+  .tiles { flex-direction:column; }
+  .tile { flex:1 1 100%; }
+  .slide { min-width:260px; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1 id="siteTitle">Многоязычный новостной портал</h1>
+<div class="lang-buttons">
+  <button onclick="setLang('ru')">Русский</button>
+  <button onclick="setLang('en')">English</button>
+  <button onclick="setLang('es')">Español</button>
+</div>
+<p id="siteDesc">Свежие новости со всего мира</p>
+</header>
+
+<!-- Рекламный баннер: шапка -->
+<div class="adblock">
+<!-- INSERT ADSENSE CODE HERE -->
+Рекламный баннер 1
+</div>
+
+<!-- Слайдер топ-новостей -->
+<div class="slider-container">
+  <div class="slider" id="topSlider"></div>
+</div>
+
+<!-- Рекламный баннер: между слайдером и категориями -->
+<div class="adblock">
+<!-- INSERT ADSENSE CODE HERE -->
+Рекламный баннер 2
+</div>
+
+<div id="categories"></div>
+
+<!-- Рекламный баннер: после категорий -->
+<div class="adblock">
+<!-- INSERT ADSENSE CODE HERE -->
+Рекламный баннер 3
+</div>
+
+<script>
+// Интерфейс
+const i18n = {
+  ru: {siteTitle:"Многоязычный новостной портал", siteDesc:"Свежие новости со всего мира"},
+  en: {siteTitle:"Multilingual News Portal", siteDesc:"Latest news from around the world"},
+  es: {siteTitle:"Portal de Noticias Multilingüe", siteDesc:"Últimas noticias del mundo"}
+};
+
+// Новости по языкам
+const newsFeeds = {
+  ru: {
+    "Политика":[{url:"https://lenta.ru/rss/news/politics", icon:"https://upload.wikimedia.org/wikipedia/ru/6/6d/Lenta_logo.png"}],
+    "Технологии":[{url:"https://lenta.ru/rss/news/technology", icon:"https://upload.wikimedia.org/wikipedia/ru/6/6d/Lenta_logo.png"}]
+  },
+  en: {
+    "Politics":[{url:"https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml", icon:"https://static01.nyt.com/images/misc/NYT_logo_rss.png"}],
+    "Technology":[{url:"https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml", icon:"https://static01.nyt.com/images/misc/NYT_logo_rss.png"}]
+  },
+  es: {
+    "Política":[{url:"https://elpais.com/rss/politica/portada.xml", icon:"https://upload.wikimedia.org/wikipedia/commons/1/1e/El_Pa%C3%ADs_logo.svg"}],
+    "Tecnología":[{url:"https://elpais.com/rss/tecnologia/portada.xml", icon:"https://upload.wikimedia.org/wikipedia/commons/1/1e/El_Pa%C3%ADs_logo.svg"}]
+  }
+};
+
+let currentLang = 'ru';
+const categoriesDiv = document.getElementById('categories');
+const topSlider = document.getElementById('topSlider');
+let sliderPos = 0;
+
+function setLang(lang){
+  currentLang = lang;
+  document.getElementById('siteTitle').innerText = i18n[lang].siteTitle;
+  document.getElementById('siteDesc').innerText = i18n[lang].siteDesc;
+  renderTopSlider();
+  renderNews();
+}
+
+// Слайдер топ-новостей с автопрокруткой
+function renderTopSlider(){
+  topSlider.innerHTML = '';
+  const feeds = newsFeeds[currentLang];
+  Object.values(feeds).forEach(sourceArr=>{
+    sourceArr.forEach(feedObj=>{
+      const api = 'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feedObj.url);
+      fetch(api).then(res=>res.json()).then(data=>{
+        data.items.slice(0,3).forEach(item=>{
+          const d = new Date(item.pubDate);
+          const img = item.thumbnail || feedObj.icon;
+          const slide = document.createElement('div');
+          slide.className = 'slide';
+          slide.innerHTML = `<img src="${img}" alt="news"><div class="content">
+            <a href="${item.link}" target="_blank">${item.title}</a>
+            <div class="meta">${d.toLocaleString()}</div>
+          </div>`;
+          topSlider.appendChild(slide);
+        });
+      }).catch(e=>console.error(e));
+    });
+  });
+}
+
+// Автопрокрутка слайдера каждые 4 сек
+setInterval(()=>{ 
+  if(topSlider.children.length>0){
+    sliderPos = (sliderPos+1) % topSlider.children.length;
+    const offset = -sliderPos*(topSlider.children[0].offsetWidth + 12);
+    topSlider.style.transform = `translateX(${offset}px)`;
+  }
+},4000);
+
+// Плитки новостей по категориям
+function renderNews(){
+  categoriesDiv.innerHTML='';
+  const feeds = newsFeeds[currentLang];
+  Object.entries(feeds).forEach(([category, sources])=>{
+    const catDiv = document.createElement('div');
+    catDiv.className='category';
+    catDiv.innerHTML = `<h2>${category}</h2><div class="tiles"></div>`;
+    categoriesDiv.appendChild(catDiv);
+    const tilesDiv = catDiv.querySelector('.tiles');
+    sources.forEach(feedObj=>{
+      const api = 'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feedObj.url);
+      fetch(api).then(res=>res.json()).then(data=>{
+        data.items.slice(0,4).forEach(item=>{
+          const d = new Date(item.pubDate);
+          const img = item.thumbnail || feedObj.icon;
+          const tile = document.createElement('div');
+          tile.className='tile';
+          tile.innerHTML = `<img src="${img}" alt="news"><div class="content">
+            <a href="${item.link}" target="_blank">${item.title}</a>
+            <div class="meta">${d.toLocaleString()}</div>
+          </div>`;
+          tilesDiv.appendChild(tile);
+        });
+      }).catch(e=>console.error(e));
+    });
+  });
+}
+
+// Запуск
+setLang(currentLang);
+</script>
+</body>
+</html>
