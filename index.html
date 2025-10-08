@@ -14,7 +14,7 @@ nav button:hover{background:#eee;}
 .slider{position:relative;width:90%;max-width:1000px;margin:0 auto;overflow:hidden;border-radius:10px;}
 .slide{display:none;width:100%;transition:opacity 1s;}
 .slide img{width:100%;border-radius:10px;}
-.content{display:flex;flex-wrap:wrap;justify-content:center;margin:20px;transition: all 0.5s ease;}
+.content{display:flex;flex-wrap:wrap;justify-content:center;margin:20px;transition:all 0.5s ease;}
 .news-card{background:white;width:300px;margin:12px;padding:18px;border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,0.15);display:none;opacity:0;transition:opacity 1s;}
 .news-card img{width:100%;border-radius:6px;margin-bottom:10px;}
 .news-card a{text-decoration:none;color:#333;font-weight:bold;}
@@ -55,46 +55,75 @@ let currentLang='ru', newsCards=[], rssLoaded=[], sliderIndex=0;
 
 // Смена языка
 function setLang(lang){
-  currentLang=lang;
-  newsCards.forEach(c=>c.dataset.lang===lang?(c.style.display='block',c.style.opacity=1):c.style.display='none');
-  sliderIndex=0; showSlide();
+  currentLang = lang;
+
+  // Сетка новостей
+  newsCards.forEach(c => {
+    if(c.dataset.lang === lang){
+      c.style.display = 'block';
+      c.style.opacity = 1;
+    } else {
+      c.style.display = 'none';
+      c.style.opacity = 0;
+    }
+  });
+
+  // Слайдер
+  const slider = document.getElementById('main-slider');
+  slider.innerHTML = '';
+  sliderIndex = 0;
+
+  newsCards.filter(c => c.dataset.lang === lang).slice(0,5).forEach(c=>{
+    const slide = document.createElement('div');
+    slide.className = 'slide';
+    const img = c.querySelector('img').src;
+    const title = c.querySelector('a').textContent;
+    const link = c.querySelector('a').href;
+    slide.innerHTML = `<img src="${img}"><a href="${link}" target="_blank" style="position:absolute;bottom:10px;left:10px;color:white;font-weight:bold;background:rgba(0,0,0,0.5);padding:5px;border-radius:5px;text-decoration:none;">${title}</a>`;
+    slider.appendChild(slide);
+  });
+
+  showSlide();
 }
 
 // Загрузка RSS
 async function loadRSS(url, lang, limit=5){
   try{
-    const res=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url));
-    const data=await res.json();
-    const container=document.getElementById('news-container');
-    const slider=document.getElementById('main-slider');
+    const res = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url));
+    const data = await res.json();
+    const container = document.getElementById('news-container');
+
     data.items.slice(0, limit).forEach(item=>{
-      const card=document.createElement('div');
-      card.className='news-card';
-      card.dataset.lang=lang;
-      let image=item.thumbnail||'https://via.placeholder.com/300x180';
-      card.innerHTML=`<img src="${image}"><a href="${item.link}" target="_blank">${item.title}</a>`;
+      // Сетка
+      const card = document.createElement('div');
+      card.className = 'news-card';
+      card.dataset.lang = lang;
+      let image = item.thumbnail || 'https://via.placeholder.com/300x180';
+      card.innerHTML = `<img src="${image}"><a href="${item.link}" target="_blank">${item.title}</a>`;
       container.appendChild(card);
       newsCards.push(card);
-      if(lang===currentLang && sliderIndex<5){
-        const slide=document.createElement('div'); slide.className='slide';
-        slide.innerHTML=`<img src="${image}"><a href="${item.link}" target="_blank" style="position:absolute;bottom:10px;left:10px;color:white;font-weight:bold;background:rgba(0,0,0,0.5);padding:5px;border-radius:5px;text-decoration:none;">${item.title}</a>`;
-        slider.appendChild(slide);
-      }
     });
-    showSlide();
+
+    // Перерисовываем слайдер только если выбран текущий язык
+    if(lang === currentLang) setLang(currentLang);
+
   }catch(e){ console.error('Ошибка RSS:', e);}
 }
 
 // RSS ленты
-const rssFeeds=[['https://ria.ru/export/rss2/index.xml','ru'],['https://www.elpais.com/rss/feed.html','es'],['http://feeds.bbci.co.uk/news/rss.xml','en']];
-rssFeeds.forEach(f=>loadRSS(f[0],f[1],5));
+const rssFeeds=[
+  ['https://ria.ru/export/rss2/index.xml','ru'],
+  ['https://www.elpais.com/rss/feed.html','es'],
+  ['http://feeds.bbci.co.uk/news/rss.xml','en']
+];
+rssFeeds.forEach(f=>loadRSS(f[0], f[1], 5));
 
-// Автообновление новостей каждые 5 минут
+// Автообновление каждые 5 минут
 setInterval(()=>{ rssFeeds.forEach(f=>loadRSS(f[0],f[1],5)); }, 300000);
 
 // Слайдер с плавной анимацией
 function showSlide(){
-  const slides=document.querySelectorAll('.slide');
+  const slides = document.querySelectorAll('.slide');
   slides.forEach(s=>s.style.display='none'); slides.forEach(s=>s.style.opacity=0);
   if(slides.length>0){
     slides[sliderIndex%slides.length].style.display='block';
@@ -107,7 +136,7 @@ function showSlide(){
 // Кнопка "Загрузить больше"
 function loadMore(){ rssFeeds.forEach(f=>loadRSS(f[0],f[1],5)); }
 
-// Ротация баннеров каждые 30 секунд с «умным» случайным слотом
+// Ротация баннеров каждые 30 секунд
 function rotateAds(){
   const ads=['ad-top','ad-middle','ad-bottom'];
   ads.forEach(id=>{
